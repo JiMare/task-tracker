@@ -16,12 +16,14 @@ import { getDate } from "@/utils/getDate";
 import { TrackingModal } from "./tracking-modal";
 import { AddNewTask } from "./add-new-task";
 import { TaskActions } from "./task-actions";
+import { ProjectsManager } from "./projects-manager";
 import { getTodaysTasks } from "@/service/db";
 import { isToday } from "@/utils/isToday";
-import { Task } from "@/types";
+import { Project, Task } from "@/types";
 
 const columns = [
   { name: "Task name", uid: "name" },
+  { name: "Project", uid: "project" },
   { name: "Date", uid: "date" },
   { name: "Recorded time", uid: "time" },
   { name: "Time-tracking", uid: "tracking" },
@@ -41,9 +43,10 @@ const dayColorMap: Record<string, string> = {
 type Props = {
   refreshKey?: number;
   onTasksChanged: () => void;
+  projects: Project[];
 };
 
-export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged }) => {
+export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged, projects }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
@@ -74,6 +77,8 @@ export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged }) =
       switch (columnKey) {
         case "name":
           return <span>{task.name}</span>;
+        case "project":
+          return <span>{projects.find((project) => project.id === task.project_id)?.name ?? "—"}</span>;
         case "date":
           return (
             <Chip
@@ -91,7 +96,7 @@ export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged }) =
           return <span>{task.time}</span>;
         case "actions":
           return isToday(task.created) ? (
-            <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} />
+            <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} projects={projects} />
           ) : null;
         case "tracking":
           return isToday(task.created) ? (
@@ -109,15 +114,15 @@ export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged }) =
           return cellValue;
       }
     },
-    [onOpenTrackingModal, onTasksChanged]
+    [onOpenTrackingModal, onTasksChanged, projects]
   );
 
   return (
     <>
       {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
-      <div className="flex justify-end mb-5">
-        <AddNewTask onAdd={setTasks} />
-      </div>
+      <ProjectsManager projects={projects} onProjectsChanged={onTasksChanged}>
+        <AddNewTask onAdd={setTasks} projects={projects} />
+      </ProjectsManager>
       <Table aria-label="Today's tasks">
         <TableHeader columns={columns}>
           {(column) => (

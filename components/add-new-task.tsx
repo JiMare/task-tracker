@@ -9,15 +9,18 @@ import {
   useDisclosure,
   Input,
 } from "@nextui-org/react";
-import { Task } from "@/types";
+import { Project, Task } from "@/types";
 import { addTask } from "@/service/db";
+import { ProjectSelect } from "@/components/project-select";
 
 type Props = {
   onAdd: React.Dispatch<React.SetStateAction<Task[]>>;
+  projects: Project[];
 };
 
-export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
+export const AddNewTask: React.FC<Props> = ({ onAdd, projects }) => {
   const [name, setName] = useState("");
+  const [projectId, setProjectId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
@@ -26,7 +29,7 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
     setError("");
     setIsSaving(true);
     try {
-      const response = await addTask(name);
+      const response = await addTask(name, projectId);
       onAdd((prev) => [...response, ...prev]);
       onClose();
     } catch (error) {
@@ -43,6 +46,7 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
         variant="bordered"
         onClick={() => {
           setName("");
+          setProjectId(null);
           setError("");
           onOpen();
         }}
@@ -57,8 +61,8 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
                 Add new task
               </ModalHeader>
               <ModalBody>
-                <label>Task name</label>
-                <Input type="text" value={name} onValueChange={setName} maxLength={200} isDisabled={isSaving} />
+                <Input label="Task name" labelPlacement="outside" placeholder=" " variant="flat" type="text" value={name} onValueChange={setName} maxLength={200} isDisabled={isSaving} classNames={{ inputWrapper: "group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }} />
+                <ProjectSelect projects={projects} value={projectId} onChange={setProjectId} isDisabled={isSaving} />
                 {error && <p role="alert" className="text-sm text-danger">{error}</p>}
               </ModalBody>
               <ModalFooter>

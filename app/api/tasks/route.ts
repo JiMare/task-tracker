@@ -3,8 +3,9 @@ import { NextResponse } from "next/server";
 import { apiHandler, ApiError, readJson } from "@/lib/api";
 import { getSupabase } from "@/service/supabase";
 import type { Task } from "@/types";
+import { validateProjectId } from "@/lib/projects";
 
-const fields = "id, name, created, time";
+const fields = "id, name, created, time, project_id";
 
 export const GET = apiHandler(async (request, user) => {
   const scope = request.nextUrl.searchParams.get("scope") ?? "history";
@@ -24,25 +25,27 @@ export const GET = apiHandler(async (request, user) => {
 });
 
 export const POST = apiHandler(async (request, user) => {
-  const { name } = await readJson(request);
+  const { name, project_id } = await readJson(request);
   if (typeof name !== "string" || !name.trim() || name.trim().length > 200) {
     throw new ApiError(400, "Task name must contain 1 to 200 characters.");
   }
 
+  const projectId = await validateProjectId(project_id, user!.id);
+
   const { data, error } = await getSupabase()
     .from("tasks")
-    .insert({ name: name.trim(), time: "00:00", user_id: user!.id })
+    .insert({ name: name.trim(), time: "00:00", user_id: user!.id, project_id: projectId })
     .select(fields);
   if (error) throw error;
   return NextResponse.json(data, { status: 201 });
 });
 
 export const PATCH = apiHandler(async (request, user) => {
-  const { id, name, time, created } = await readJson(request);
+  const { id, name, time, created, project_id } = await readJson(request);
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) {
     throw new ApiError(400, "Invalid task ID.");
   }
-  const updates: Partial<Pick<Task, "name" | "time" | "created">> = {};
+  const updates: Partial<Pick<Task, "name" | "time" | "created" | "project_id">> = {};
   if (name !== undefined) {
     if (typeof name !== "string" || !name.trim() || name.trim().length > 200) {
       throw new ApiError(400, "Task name must contain 1 to 200 characters.");
@@ -67,8 +70,9 @@ export const PATCH = apiHandler(async (request, user) => {
     }
     updates.created = parsedDate.toUTC().toISO()!;
   }
+  if (project_id !== undefined) updates.project_id = await validateProjectId(project_id, user!.id);
   if (!Object.keys(updates).length) {
-    throw new ApiError(400, "Provide a task name, recorded time or date.");
+    throw new ApiError(400, "Provide a task name, recorded time, date or project.");
   }
 
   const { data, error } = await getSupabase()

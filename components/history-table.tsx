@@ -2,7 +2,7 @@
 
 import { getHistoryTasks } from "@/service/db";
 import React, { useEffect, useMemo, useState } from "react";
-import { Task } from "@/types";
+import { Project, Task } from "@/types";
 import _ from "lodash";
 import { getDate, getDayOfWeek } from "@/utils/getDate";
 import { isToday } from "@/utils/isToday";
@@ -19,6 +19,7 @@ import {
 
 const columns = [
   { name: "Task name", uid: "name" },
+  { name: "Project", uid: "project" },
   { name: "Recorded time", uid: "time" },
   { name: "Actions", uid: "actions" },
 ];
@@ -36,9 +37,10 @@ const dayColorMap: Record<string, string> = {
 type Props = {
   refreshKey?: number;
   onTasksChanged: () => void;
+  projects: Project[];
 };
 
-export const HistoryTable = ({ refreshKey = 0, onTasksChanged }: Props) => {
+export const HistoryTable = ({ refreshKey = 0, onTasksChanged, projects }: Props) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
 
@@ -66,15 +68,17 @@ export const HistoryTable = ({ refreshKey = 0, onTasksChanged }: Props) => {
       switch (columnKey) {
         case "name":
           return <span>{task.name}</span>;
+        case "project":
+          return <span>{projects.find((project) => project.id === task.project_id)?.name ?? "—"}</span>;
         case "time":
           return <span>{task.time}</span>;
         case "actions":
-          return <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} scope="history" />;
+          return <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} scope="history" projects={projects} />;
         default:
           return cellValue;
       }
     },
-    [onTasksChanged]
+    [onTasksChanged, projects]
   );
 
   return (

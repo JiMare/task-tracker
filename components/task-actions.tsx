@@ -6,21 +6,24 @@ import { DateTime } from "luxon";
 import { DeleteIcon, EditIcon } from "@/components/icons";
 import { deleteTask, updateTask } from "@/service/db";
 import { isToday } from "@/utils/isToday";
-import type { Task } from "@/types";
+import type { Project, Task } from "@/types";
+import { ProjectSelect } from "@/components/project-select";
 
 type Props = {
   task: Task;
   setTasks: Dispatch<SetStateAction<Task[]>>;
   onTasksChanged: () => void;
   scope?: "today" | "history";
+  projects: Project[];
 };
 
-export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }: Props) {
+export function TaskActions({ task, setTasks, onTasksChanged, projects, scope = "today" }: Props) {
   const originalDate = DateTime.fromISO(task.created);
   const [action, setAction] = useState<"edit" | "delete" | null>(null);
   const [name, setName] = useState(task.name);
   const [time, setTime] = useState(task.time);
   const [date, setDate] = useState(() => originalDate.toISODate() ?? "");
+  const [projectId, setProjectId] = useState<number | null>(task.project_id ?? null);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -28,6 +31,7 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
     setName(task.name);
     setTime(task.time);
     setDate(originalDate.toISODate() ?? "");
+    setProjectId(task.project_id ?? null);
     setError("");
     setAction(nextAction);
   }
@@ -60,7 +64,7 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
         const created = updatedDate.toUTC().toISO();
         if (!created) throw new Error("Zadejte platné datum.");
 
-        const { task: updatedTask } = await updateTask(task.id, { name: name.trim(), time, created });
+        const { task: updatedTask } = await updateTask(task.id, { name: name.trim(), time, created, project_id: projectId });
         setTasks((previous) => previous
           .map((item) => item.id === task.id ? updatedTask : item)
           .filter((item) => scope === "today" ? isToday(item.created) : !isToday(item.created)));
@@ -78,7 +82,7 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
   }
 
   const isEditing = action === "edit";
-  const hasChanges = name.trim() !== task.name || time !== task.time || date !== originalDate.toISODate();
+  const hasChanges = name.trim() !== task.name || time !== task.time || date !== originalDate.toISODate() || projectId !== (task.project_id ?? null);
 
   return (
     <>
@@ -89,10 +93,9 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
           variant="light"
           className="text-white"
           aria-label={`Upravit úkol ${task.name}`}
-          title="Upravit úkol"
           onPress={() => open("edit")}
         >
-          <EditIcon />
+          <EditIcon size="0.95rem" />
         </Button>
         <Button
           isIconOnly
@@ -101,10 +104,9 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
           color="danger"
           className="text-red-500"
           aria-label={`Smazat úkol ${task.name}`}
-          title="Smazat úkol"
           onPress={() => open("delete")}
         >
-          <DeleteIcon />
+          <DeleteIcon size="0.95rem" />
         </Button>
       </div>
       <Modal
@@ -115,7 +117,6 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
         hideCloseButton
         isDismissable={!isSaving}
         isKeyboardDismissDisabled={isSaving}
-        classNames={{ base: isEditing ? "border border-emerald-300/60" : "border border-red-500/50" }}
       >
         <ModalContent>
           <form onSubmit={submit}>
@@ -129,7 +130,8 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
                     label="Název úkolu"
                     labelPlacement="outside"
                     placeholder=" "
-                    variant="bordered"
+                    variant="flat"
+                    classNames={{ inputWrapper: "group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }}
                     value={name}
                     onValueChange={setName}
                     maxLength={200}
@@ -141,7 +143,8 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
                     labelPlacement="outside"
                     placeholder=" "
                     description="HH:MM, například 01:30 nebo 25:00."
-                    variant="bordered"
+                    variant="flat"
+                    classNames={{ inputWrapper: "group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }}
                     value={time}
                     onValueChange={setTime}
                     pattern="[0-9]{2,6}:[0-5][0-9]"
@@ -154,13 +157,15 @@ export function TaskActions({ task, setTasks, onTasksChanged, scope = "today" }:
                     label="Datum úkolu"
                     labelPlacement="outside"
                     placeholder=" "
-                    variant="bordered"
+                    variant="flat"
+                    classNames={{ inputWrapper: "group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }}
                     value={date}
                     onValueChange={setDate}
                     min="0001-01-01"
                     max="9999-12-31"
                     isDisabled={isSaving}
                   />
+                  <ProjectSelect projects={projects} value={projectId} onChange={setProjectId} isDisabled={isSaving} />
                 </>
               ) : (
                 <p className="break-words">Opravdu chcete smazat úkol „<strong>{task.name}</strong>“?</p>

@@ -13,6 +13,8 @@ let sessions = [];
 let attempts = new Map();
 let tasks = [];
 let sequence = 1;
+let projects = [];
+let projectSequence = 1;
 
 const database = createServer(async (request, response) => {
   try {
@@ -29,9 +31,11 @@ const database = createServer(async (request, response) => {
       sessions = [];
       attempts = new Map();
       sequence = 3;
+      projects = [];
+      projectSequence = 1;
       tasks = [
-        { id: 1, name: "Alice private task", time: "00:00", created: new Date().toISOString(), user_id: users[0].id },
-        { id: 2, name: "Bob private task", time: "00:00", created: new Date().toISOString(), user_id: users[1].id },
+        { id: 1, name: "Alice private task", time: "00:00", created: new Date().toISOString(), user_id: users[0].id, project_id: null },
+        { id: 2, name: "Bob private task", time: "00:00", created: new Date().toISOString(), user_id: users[1].id, project_id: null },
       ];
       return json({ success: true });
     }
@@ -48,7 +52,7 @@ const database = createServer(async (request, response) => {
     }
 
     const table = url.pathname.replace("/rest/v1/", "");
-    const rows = table === "app_users" ? users : table === "app_sessions" ? sessions : table === "tasks" ? tasks : [];
+    const rows = table === "app_users" ? users : table === "app_sessions" ? sessions : table === "tasks" ? tasks : table === "projects" ? projects : [];
     const matches = (row) => {
       for (const [field, filter] of url.searchParams) {
         if (["select", "order"].includes(field)) continue;
@@ -67,6 +71,7 @@ const database = createServer(async (request, response) => {
     if (request.method === "POST") {
       const row = table === "tasks"
         ? { id: sequence++, created: new Date().toISOString(), ...body }
+        : table === "projects" ? { id: projectSequence++, ...body }
         : { ...body };
       rows.push(row);
       result = [row];
@@ -76,6 +81,13 @@ const database = createServer(async (request, response) => {
       if (table === "app_sessions") sessions = sessions.filter((row) => !matches(row));
       if (table === "app_login_attempts") attempts.delete(url.searchParams.get("username")?.slice(3));
       if (table === "tasks") tasks = tasks.filter((row) => !matches(row));
+      else if (table === "projects") {
+        const removedIds = new Set(result.map((row) => row.id));
+        projects = projects.filter((row) => !matches(row));
+        tasks.forEach((task) => {
+          if (removedIds.has(task.project_id)) task.project_id = null;
+        });
+      }
       else result = [];
     }
 

@@ -4,7 +4,7 @@ Next.js aplikace pro sledování času s přihlášením přes uživatelské jm�
 
 ## Nastavení Supabase
 
-1. V Supabase SQL Editoru spusťte migraci [202612310001_auth.sql](supabase/migrations/202612310001_auth.sql), případně ji aplikujte svým běžným postupem přes Supabase CLI. Migrace předpokládá existující tabulku `public.tasks` se sloupci `id`, `name`, `created`, `time`.
+1. V Supabase SQL Editoru spusťte postupně migrace [202612310001_auth.sql](supabase/migrations/202612310001_auth.sql) a [202612310002_projects.sql](supabase/migrations/202612310002_projects.sql), případně je aplikujte svým běžným postupem přes Supabase CLI. Pokud je přihlášení již nastavené, spusťte jen novou migraci projektů. První migrace předpokládá existující tabulku `public.tasks` se sloupci `id`, `name`, `created`, `time`.
 2. Do `.env.local` nastavte hodnoty podle [.env.example](.env.example):
 
    ```dotenv
@@ -40,10 +40,14 @@ npm run dev -- --experimental-https
 
 Otevřete `https://localhost:3000` a potvrďte lokální vývojový certifikát. `APP_ORIGIN` musí odpovídat adrese aplikace. Cookie má vždy `Secure`; při vzdáleném nasazení je nutné HTTPS. Pro produkci nastavte `APP_ORIGIN` na skutečný původ aplikace a použijte `npm run build` a `npm start`.
 
+## Projekty
+
+Vedle „Add new task“ je „Add new project“ pro vytvoření projektu zadáním názvu. Tlačítko „Projects“ vlevo otevírá seznam projektů s úpravou názvu a potvrzeným smazáním. Při vytváření i úpravě úkolu lze vybrat jeden projekt nebo „Bez projektu“. Smazání projektu zachová úkoly a zruší jen jejich přiřazení. Projekty patří jednotlivým uživatelům; přiřadit lze pouze vlastní projekt. Nová migrace přidává tabulku `projects` a nullable cizí klíč `tasks.project_id`; stávající úkoly zůstávají bez projektu.
+
 ## Přihlášení a API
 
 - `/login` zobrazuje nevypínatelný přihlašovací modal. Odhlášený návštěvník hlavní stránky je přesměrován sem; komponenty úkolů ani jejich API požadavky se nespouštějí.
-- Jediným veřejným API je `POST /api/auth/login`. `GET /api/auth/session`, `POST /api/auth/logout` a všechny operace `/api/tasks` vyžadují platnou session, jinak vracejí `401`.
+- Jediným veřejným API je `POST /api/auth/login`. `GET /api/auth/session`, `POST /api/auth/logout` a všechny operace `/api/tasks` a `/api/projects` vyžadují platnou session, jinak vracejí `401`.
 - Session je náhodný 256bitový token v cookie `__Host-task-tracker-session`, s `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` a platností 12 hodin. Supabase ukládá pouze SHA-256 otisk tokenu. Každý požadavek kontroluje platnost v databázi i aktivní účet. Odhlášení session odstraní; další přihlášení ve stejném prohlížeči vydá nový token a zneplatní původní.
 - Zápisy včetně přihlášení vyžadují shodný `Origin` a `Content-Type: application/json`. JSON tělo má limit 4 KiB. Odpovědi API se necachují.
 - Přihlášení povoluje nejvýše 5 pokusů za 15 minut na normalizované uživatelské jméno; limit je atomický a sdílený v databázi. Úspěšné přihlášení limit resetuje.

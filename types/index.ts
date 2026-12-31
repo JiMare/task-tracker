@@ -1,7 +1,7 @@
 import {SVGProps} from "react";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
-  size?: number;
+  size?: number | string;
 };
 
 export type Task = {
@@ -9,6 +9,12 @@ export type Task = {
   name: string;
   created: string;
   time: string;
+  project_id: number | null;
+};
+
+export type Project = {
+  id: number;
+  name: string;
 };
 
 export type AuthUser = {

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { IconSvgProps } from "@/types";
 
-export const EditIcon = ({ size = 20, ...props }: IconSvgProps) => (
+export const EditIcon = ({ size = "0.95rem", ...props }: IconSvgProps) => (
   <svg
     aria-hidden="true"
     focusable="false"
@@ -19,7 +19,7 @@ export const EditIcon = ({ size = 20, ...props }: IconSvgProps) => (
   </svg>
 );
 
-export const DeleteIcon = ({ size = 20, ...props }: IconSvgProps) => (
+export const DeleteIcon = ({ size = "0.95rem", ...props }: IconSvgProps) => (
   <svg
     aria-hidden="true"
     focusable="false"

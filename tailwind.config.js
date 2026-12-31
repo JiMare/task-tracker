@@ -12,5 +12,10 @@ module.exports = {
     extend: {},
   },
   darkMode: "class",
-  plugins: [nextui()],
+  plugins: [nextui({
+    themes: {
+      light: { colors: { focus: "#71717a" } },
+      dark: { colors: { focus: "#a1a1aa" } },
+    },
+  })],
 };

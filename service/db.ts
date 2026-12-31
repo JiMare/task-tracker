@@ -23,16 +23,16 @@ export const getTodaysTasks = () => {
   return apiRequest<Task[]>(`/api/tasks?scope=today&timeZone=${encodeURIComponent(timeZone)}`);
 };
 export const getHistoryTasks = () => apiRequest<Task[]>("/api/tasks?scope=history");
-export const addTask = (name: string) => apiRequest<Task[]>("/api/tasks", {
+export const addTask = (name: string, projectId: number | null = null) => apiRequest<Task[]>("/api/tasks", {
   method: "POST",
-  body: JSON.stringify({ name }),
+  body: JSON.stringify({ name, project_id: projectId }),
 });
 export const recordTime = (id: number, time: string) => apiRequest<{ success: boolean }>("/api/tasks", {
   method: "PATCH",
   body: JSON.stringify({ id, time }),
 });
 
-export const updateTask = (id: number, updates: Pick<Task, "name" | "time" | "created">) => apiRequest<{ success: boolean; task: Task }>("/api/tasks", {
+export const updateTask = (id: number, updates: Pick<Task, "name" | "time" | "created" | "project_id">) => apiRequest<{ success: boolean; task: Task }>("/api/tasks", {
   method: "PATCH",
   body: JSON.stringify({ id, ...updates }),
 });
