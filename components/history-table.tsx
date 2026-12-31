@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Task } from "@/types";
 import _ from "lodash";
 import { getDate, getDayOfWeek } from "@/utils/getDate";
+import { isToday } from "@/utils/isToday";
 import {
   Chip,
   Table,
@@ -36,7 +37,8 @@ export const HistoryTable = () => {
   const [error, setError] = useState("");
 
   const getGroupedTasks = useMemo(() => {
-    return _.groupBy(tasks, (task) => getDate(task.created).formattedDate);
+    const historyTasks = tasks.filter((task) => !isToday(task.created));
+    return _.groupBy(historyTasks, (task) => getDate(task.created).formattedDate);
   }, [tasks]);
 
   useEffect(() => {
