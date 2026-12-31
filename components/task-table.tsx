@@ -134,14 +134,14 @@ export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged, pro
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={"No rows to display."} items={tasks}>
-          {(item) => (
+        <TableBody emptyContent={"No rows to display."}>
+          {tasks.map((item) => (
             <TableRow key={item.id}>
               {(columnKey) => (
                 <TableCell>{renderCell(item, columnKey)}</TableCell>
               )}
             </TableRow>
-          )}
+          ))}
         </TableBody>
       </Table>
       {tasks.find((task) => task.id === trackingTask) && (

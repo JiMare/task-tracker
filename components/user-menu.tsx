@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Button } from "@nextui-org/button";
 import { apiRequest } from "@/service/db";
+import Link from "next/link";
+import { ChartIcon } from "@/components/icons";
 
 export function UserMenu({ username }: { username: string }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,6 +24,9 @@ export function UserMenu({ username }: { username: string }) {
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-3">
+      <Button as={Link} href="/statistics" role="link" isIconOnly size="sm" variant="light" aria-label="Statistics" className="text-foreground">
+        <ChartIcon />
+      </Button>
       <span className="text-sm text-default-500">{username}</span>
       <Button
         variant="bordered"
