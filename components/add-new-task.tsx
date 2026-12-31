@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   ModalContent,
@@ -20,10 +20,6 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
   const [name, setName] = useState("");
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
-  useEffect(() => {
-    setName("");
-  }, [isOpen]);
-
   const onAddTask = async () => {
     addTask(name).then((response) => {
       onAdd((prev) => [...response, ...prev]);
@@ -32,7 +28,14 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
 
   return (
     <>
-      <Button color="secondary" variant="bordered" onClick={onOpen}>
+      <Button
+        color="secondary"
+        variant="bordered"
+        onClick={() => {
+          setName("");
+          onOpen();
+        }}
+      >
         Add new task
       </Button>
       <Modal isOpen={isOpen} backdrop="blur" onOpenChange={onOpenChange}>
