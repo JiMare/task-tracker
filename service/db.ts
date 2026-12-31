@@ -1,45 +1,30 @@
-import supabase from "./supabase";
-import { DateTime } from "luxon";
+import type { Task } from "@/types";
 
-const today = DateTime.now().toISODate();
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    ...options,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", ...options.headers },
+  });
+  const data = await response.json();
 
-export const getTodaysTasks = async () => {
-  const { data } = await supabase
-    .from("tasks")
-    .select("*")
-    .gte("created", `${today}T00:00:00Z`)
-    .lte("created", `${today}T23:59:59Z`)
-    .order("created", { ascending: false });
-  return data;
-};
-
-export const getHistoryTasks = async () => {
-  const { data } = await supabase
-    .from("tasks")
-    .select("*")
-    .order("created", { ascending: false });
-  return data;
-};
-
-export const addTask = async (name: string) => {
-  const { data, error } = await supabase
-    .from("tasks")
-    .insert({ name, time: "00:00" })
-    .select("*");
-
-  if (error) {
-    throw error;
+  if (!response.ok) {
+    if (response.status === 401 && path !== "/api/auth/login") {
+      window.location.replace("/login");
+    }
+    throw new Error(data.error || "Something went wrong. Please try again.");
   }
-  return data;
-};
+  return data as T;
+}
 
-export const recordTime = async (taskId: number, newTime: string) => {
-  const { error } = await supabase
-    .from("tasks")
-    .update({ time: newTime })
-    .eq("id", taskId);
-
-  if (error) {
-    throw error;
-  }
-};
+export const getTodaysTasks = () => apiRequest<Task[]>("/api/tasks?scope=today");
+export const getHistoryTasks = () => apiRequest<Task[]>("/api/tasks?scope=history");
+export const addTask = (name: string) => apiRequest<Task[]>("/api/tasks", {
+  method: "POST",
+  body: JSON.stringify({ name }),
+});
+export const recordTime = (id: number, time: string) => apiRequest<{ success: boolean }>("/api/tasks", {
+  method: "PATCH",
+  body: JSON.stringify({ id, time }),
+});

@@ -33,13 +33,16 @@ const dayColorMap: Record<string, string> = {
 
 export const HistoryTable = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [error, setError] = useState("");
 
   const getGroupedTasks = useMemo(() => {
     return _.groupBy(tasks, (task) => getDate(task.created).formattedDate);
   }, [tasks]);
 
   useEffect(() => {
-    getHistoryTasks().then((response) => response && setTasks(response));
+    getHistoryTasks().then(setTasks).catch((error: unknown) => {
+      setError(error instanceof Error ? error.message : "Unable to load history.");
+    });
   }, []);
 
   const renderCell = React.useCallback(
@@ -59,6 +62,7 @@ export const HistoryTable = () => {
 
   return (
     <div className="flex flex-wrap gap-2">
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {Object.entries(getGroupedTasks).map(([date, tasks]) => (
         <div key={date}>
           <div className="mb-2">

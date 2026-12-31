@@ -18,12 +18,22 @@ type Props = {
 
 export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
   const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
-  const onAddTask = async () => {
-    addTask(name).then((response) => {
+  const onAddTask = async (onClose: () => void) => {
+    setError("");
+    setIsSaving(true);
+    try {
+      const response = await addTask(name);
       onAdd((prev) => [...response, ...prev]);
-    });
+      onClose();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to add task.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -33,6 +43,7 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
         variant="bordered"
         onClick={() => {
           setName("");
+          setError("");
           onOpen();
         }}
       >
@@ -47,17 +58,16 @@ export const AddNewTask: React.FC<Props> = ({ onAdd }) => {
               </ModalHeader>
               <ModalBody>
                 <label>Task name</label>
-                <Input type="text" value={name} onValueChange={setName} />
+                <Input type="text" value={name} onValueChange={setName} maxLength={200} isDisabled={isSaving} />
+                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
               </ModalBody>
               <ModalFooter>
-                {name && (
+                {name.trim() && (
                   <Button
                     color="secondary"
                     variant="bordered"
-                    onClick={() => {
-                      onAddTask();
-                      onClose();
-                    }}
+                    isLoading={isSaving}
+                    onClick={() => onAddTask(onClose)}
                   >
                     Add +
                   </Button>
