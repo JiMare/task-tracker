@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { NextResponse } from "next/server";
 import { apiHandler, ApiError, readJson } from "@/lib/api";
 import { getSupabase } from "@/service/supabase";
+import type { Task } from "@/types";
 
 const fields = "id, name, created, time";
 
@@ -11,8 +12,10 @@ export const GET = apiHandler(async (request, user) => {
 
   let query = getSupabase().from("tasks").select(fields).eq("user_id", user!.id);
   if (scope === "today") {
-    const today = DateTime.utc().startOf("day");
-    query = query.gte("created", today.toISO()!).lt("created", today.plus({ days: 1 }).toISO()!);
+    const timeZone = request.nextUrl.searchParams.get("timeZone") ?? "UTC";
+    const today = DateTime.now().setZone(timeZone).startOf("day");
+    if (!today.isValid) throw new ApiError(400, "Invalid time zone.");
+    query = query.gte("created", today.toUTC().toISO()!).lt("created", today.plus({ days: 1 }).toUTC().toISO()!);
   }
 
   const { data, error } = await query.order("created", { ascending: false });
@@ -35,17 +38,59 @@ export const POST = apiHandler(async (request, user) => {
 });
 
 export const PATCH = apiHandler(async (request, user) => {
-  const { id, time } = await readJson(request);
+  const { id, name, time, created } = await readJson(request);
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) {
     throw new ApiError(400, "Invalid task ID.");
   }
-  if (typeof time !== "string" || !/^\d{2,6}:[0-5]\d$/.test(time)) {
-    throw new ApiError(400, "Invalid recorded time.");
+  const updates: Partial<Pick<Task, "name" | "time" | "created">> = {};
+  if (name !== undefined) {
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 200) {
+      throw new ApiError(400, "Task name must contain 1 to 200 characters.");
+    }
+    updates.name = name.trim();
+  }
+  if (time !== undefined) {
+    if (typeof time !== "string" || !/^\d{2,6}:[0-5]\d$/.test(time)) {
+      throw new ApiError(400, "Invalid recorded time.");
+    }
+    updates.time = time;
+  }
+  if (created !== undefined) {
+    const parsedDate = typeof created === "string" ? DateTime.fromISO(created, { setZone: true }) : null;
+    if (
+      typeof created !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T/i.test(created) ||
+      !/(Z|[+-]\d{2}:\d{2})$/i.test(created) ||
+      !parsedDate?.isValid || parsedDate.year < 1 || parsedDate.year > 9999
+    ) {
+      throw new ApiError(400, "Invalid task date.");
+    }
+    updates.created = parsedDate.toUTC().toISO()!;
+  }
+  if (!Object.keys(updates).length) {
+    throw new ApiError(400, "Provide a task name, recorded time or date.");
   }
 
   const { data, error } = await getSupabase()
     .from("tasks")
-    .update({ time })
+    .update(updates)
+    .eq("id", id)
+    .eq("user_id", user!.id)
+    .select(fields);
+  if (error) throw error;
+  if (!data?.length) throw new ApiError(404, "Task not found.");
+  return NextResponse.json({ success: true, task: data[0] });
+});
+
+export const DELETE = apiHandler(async (request, user) => {
+  const { id } = await readJson(request);
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) {
+    throw new ApiError(400, "Invalid task ID.");
+  }
+
+  const { data, error } = await getSupabase()
+    .from("tasks")
+    .delete()
     .eq("id", id)
     .eq("user_id", user!.id)
     .select("id");

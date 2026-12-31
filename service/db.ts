@@ -18,7 +18,10 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   return data as T;
 }
 
-export const getTodaysTasks = () => apiRequest<Task[]>("/api/tasks?scope=today");
+export const getTodaysTasks = () => {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return apiRequest<Task[]>(`/api/tasks?scope=today&timeZone=${encodeURIComponent(timeZone)}`);
+};
 export const getHistoryTasks = () => apiRequest<Task[]>("/api/tasks?scope=history");
 export const addTask = (name: string) => apiRequest<Task[]>("/api/tasks", {
   method: "POST",
@@ -27,4 +30,14 @@ export const addTask = (name: string) => apiRequest<Task[]>("/api/tasks", {
 export const recordTime = (id: number, time: string) => apiRequest<{ success: boolean }>("/api/tasks", {
   method: "PATCH",
   body: JSON.stringify({ id, time }),
+});
+
+export const updateTask = (id: number, updates: Pick<Task, "name" | "time" | "created">) => apiRequest<{ success: boolean; task: Task }>("/api/tasks", {
+  method: "PATCH",
+  body: JSON.stringify({ id, ...updates }),
+});
+
+export const deleteTask = (id: number) => apiRequest<{ success: boolean }>("/api/tasks", {
+  method: "DELETE",
+  body: JSON.stringify({ id }),
 });
