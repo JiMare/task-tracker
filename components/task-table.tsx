@@ -15,6 +15,7 @@ import { Button } from "@nextui-org/button";
 import { getDate } from "@/utils/getDate";
 import { TrackingModal } from "./tracking-modal";
 import { AddNewTask } from "./add-new-task";
+import { TaskActions } from "./task-actions";
 import { getTodaysTasks } from "@/service/db";
 import { isToday } from "@/utils/isToday";
 import { Task } from "@/types";
@@ -37,22 +38,34 @@ const dayColorMap: Record<string, string> = {
   Saturday: "bg-fuchsia-600",
 };
 
-export const TaskTable: React.FC = () => {
+type Props = {
+  refreshKey?: number;
+  onTasksChanged: () => void;
+};
+
+export const TaskTable: React.FC<Props> = ({ refreshKey = 0, onTasksChanged }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const [trackingTask, setTrackingTask] = useState<number | null>(null);
 
   useEffect(() => {
-    getTodaysTasks().then(setTasks).catch((error: unknown) => {
-      setError(error instanceof Error ? error.message : "Unable to load tasks.");
+    let active = true;
+    getTodaysTasks().then((response) => {
+      if (active) {
+        setTasks(response);
+        setError("");
+      }
+    }).catch((error: unknown) => {
+      if (active) setError(error instanceof Error ? error.message : "Unable to load tasks.");
     });
-  }, []);
+    return () => { active = false; };
+  }, [refreshKey]);
 
-  const onOpenTrackingModal = (id: number) => {
+  const onOpenTrackingModal = React.useCallback((id: number) => {
     setTrackingTask(id);
     onOpen();
-  };
+  }, [onOpen]);
 
   const renderCell = React.useCallback(
     (task: Task, columnKey: React.Key) => {
@@ -76,6 +89,10 @@ export const TaskTable: React.FC = () => {
           );
         case "time":
           return <span>{task.time}</span>;
+        case "actions":
+          return isToday(task.created) ? (
+            <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} />
+          ) : null;
         case "tracking":
           return isToday(task.created) ? (
             <Button
@@ -92,7 +109,7 @@ export const TaskTable: React.FC = () => {
           return cellValue;
       }
     },
-    [tasks]
+    [onOpenTrackingModal, onTasksChanged]
   );
 
   return (
@@ -101,7 +118,7 @@ export const TaskTable: React.FC = () => {
       <div className="flex justify-end mb-5">
         <AddNewTask onAdd={setTasks} />
       </div>
-      <Table aria-label="Example table with custom cells">
+      <Table aria-label="Today's tasks">
         <TableHeader columns={columns}>
           {(column) => (
             <TableColumn

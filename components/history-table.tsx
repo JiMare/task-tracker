@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Task } from "@/types";
 import _ from "lodash";
 import { getDate, getDayOfWeek } from "@/utils/getDate";
+import { isToday } from "@/utils/isToday";
+import { TaskActions } from "@/components/task-actions";
 import {
   Chip,
   Table,
@@ -31,19 +33,32 @@ const dayColorMap: Record<string, string> = {
   Saturday: "bg-fuchsia-600",
 };
 
-export const HistoryTable = () => {
+type Props = {
+  refreshKey?: number;
+  onTasksChanged: () => void;
+};
+
+export const HistoryTable = ({ refreshKey = 0, onTasksChanged }: Props) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
 
   const getGroupedTasks = useMemo(() => {
-    return _.groupBy(tasks, (task) => getDate(task.created).formattedDate);
+    const historyTasks = tasks.filter((task) => !isToday(task.created));
+    return _.groupBy(historyTasks, (task) => getDate(task.created).formattedDate);
   }, [tasks]);
 
   useEffect(() => {
-    getHistoryTasks().then(setTasks).catch((error: unknown) => {
-      setError(error instanceof Error ? error.message : "Unable to load history.");
+    let active = true;
+    getHistoryTasks().then((response) => {
+      if (active) {
+        setTasks(response);
+        setError("");
+      }
+    }).catch((error: unknown) => {
+      if (active) setError(error instanceof Error ? error.message : "Unable to load history.");
     });
-  }, []);
+    return () => { active = false; };
+  }, [refreshKey]);
 
   const renderCell = React.useCallback(
     (task: Task, columnKey: React.Key) => {
@@ -53,11 +68,13 @@ export const HistoryTable = () => {
           return <span>{task.name}</span>;
         case "time":
           return <span>{task.time}</span>;
+        case "actions":
+          return <TaskActions task={task} setTasks={setTasks} onTasksChanged={onTasksChanged} scope="history" />;
         default:
           return cellValue;
       }
     },
-    [tasks]
+    [onTasksChanged]
   );
 
   return (

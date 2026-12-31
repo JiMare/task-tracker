@@ -75,7 +75,8 @@ const database = createServer(async (request, response) => {
     } else if (request.method === "DELETE") {
       if (table === "app_sessions") sessions = sessions.filter((row) => !matches(row));
       if (table === "app_login_attempts") attempts.delete(url.searchParams.get("username")?.slice(3));
-      result = [];
+      if (table === "tasks") tasks = tasks.filter((row) => !matches(row));
+      else result = [];
     }
 
     const fields = url.searchParams.get("select");

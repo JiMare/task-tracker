@@ -31,7 +31,7 @@ test("requires a session for every task operation and session/logout endpoints",
     expect(response.status()).toBe(401);
     expect(response.headers()["cache-control"]).toBe("no-store");
   }
-  for (const method of ["POST", "PATCH"]) {
+  for (const method of ["POST", "PATCH", "DELETE"]) {
     expect((await request.fetch("/api/tasks", { method, headers, data: {} })).status()).toBe(401);
   }
   expect((await request.post("/api/auth/logout", { headers, data: {} })).status()).toBe(401);
