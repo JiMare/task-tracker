@@ -17,6 +17,22 @@ export type Project = {
   name: string;
 };
 
+export type StatisticsPeriod = "year" | "month";
+
+export type ProjectStatistics = {
+  id: number | null;
+  name: string;
+  minutes: number;
+};
+
+export type Statistics = {
+  period: StatisticsPeriod;
+  year: number;
+  month: number | null;
+  totalMinutes: number;
+  projects: ProjectStatistics[];
+};
+
 export type AuthUser = {
   id: string;
   username: string;

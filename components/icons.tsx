@@ -1,6 +1,12 @@
 import * as React from "react";
 import { IconSvgProps } from "@/types";
 
+export const ChartIcon = ({ size = "0.95rem", ...props }: IconSvgProps) => (
+  <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M4 3v17h17M8 16v-5M13 16V6M18 16V9" />
+  </svg>
+);
+
 export const EditIcon = ({ size = "0.95rem", ...props }: IconSvgProps) => (
   <svg
     aria-hidden="true"

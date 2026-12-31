@@ -44,10 +44,14 @@ Otevřete `https://localhost:3000` a potvrďte lokální vývojový certifikát.
 
 Vedle „Add new task“ je „Add new project“ pro vytvoření projektu zadáním názvu. Tlačítko „Projects“ vlevo otevírá seznam projektů s úpravou názvu a potvrzeným smazáním. Při vytváření i úpravě úkolu lze vybrat jeden projekt nebo „Bez projektu“. Smazání projektu zachová úkoly a zruší jen jejich přiřazení. Projekty patří jednotlivým uživatelům; přiřadit lze pouze vlastní projekt. Nová migrace přidává tabulku `projects` a nullable cizí klíč `tasks.project_id`; stávající úkoly zůstávají bez projektu.
 
+## Statistics
+
+Ikona grafu vedle uživatelského jména otevírá `/statistics`. Vybrat lze celý kalendářní rok nebo konkrétní měsíc. Sloupcový a kruhový graf rozdělují zaznamenaný čas podle projektů; nezařazené úkoly jsou pod „Bez projektu“. Čas se počítá z uložené hodnoty `tasks.time` podle data úkolu `tasks.created` a aktuálního přiřazení projektu, s hranicemi období podle časové zóny prohlížeče. API `/api/statistics` vyžaduje session a načítá pouze vlastní data po stránkách, aby součty neomezil výchozí limit počtu řádků Supabase. Nová databázová migrace není potřeba.
+
 ## Přihlášení a API
 
 - `/login` zobrazuje nevypínatelný přihlašovací modal. Odhlášený návštěvník hlavní stránky je přesměrován sem; komponenty úkolů ani jejich API požadavky se nespouštějí.
-- Jediným veřejným API je `POST /api/auth/login`. `GET /api/auth/session`, `POST /api/auth/logout` a všechny operace `/api/tasks` a `/api/projects` vyžadují platnou session, jinak vracejí `401`.
+- Jediným veřejným API je `POST /api/auth/login`. `GET /api/auth/session`, `POST /api/auth/logout` a všechny operace `/api/tasks`, `/api/projects` a `/api/statistics` vyžadují platnou session, jinak vracejí `401`.
 - Session je náhodný 256bitový token v cookie `__Host-task-tracker-session`, s `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` a platností 12 hodin. Supabase ukládá pouze SHA-256 otisk tokenu. Každý požadavek kontroluje platnost v databázi i aktivní účet. Odhlášení session odstraní; další přihlášení ve stejném prohlížeči vydá nový token a zneplatní původní.
 - Zápisy včetně přihlášení vyžadují shodný `Origin` a `Content-Type: application/json`. JSON tělo má limit 4 KiB. Odpovědi API se necachují.
 - Přihlášení povoluje nejvýše 5 pokusů za 15 minut na normalizované uživatelské jméno; limit je atomický a sdílený v databázi. Úspěšné přihlášení limit resetuje.

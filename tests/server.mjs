@@ -43,6 +43,12 @@ const database = createServer(async (request, response) => {
       sessions.forEach((session) => { session.expires_at = new Date(0).toISOString(); });
       return json({ success: true });
     }
+    if (url.pathname === "/__seed-tasks" && request.method === "POST") {
+      for (const item of body.tasks) {
+        tasks.push({ id: sequence++, name: "Statistics fixture", time: "00:00", created: new Date().toISOString(), user_id: users[0].id, project_id: null, ...item });
+      }
+      return json({ success: true });
+    }
     if (request.headers.apikey !== "test-only-service-key") return json({ message: "Forbidden" }, 403);
 
     if (url.pathname === "/rest/v1/rpc/consume_login_attempt") {
@@ -55,7 +61,7 @@ const database = createServer(async (request, response) => {
     const rows = table === "app_users" ? users : table === "app_sessions" ? sessions : table === "tasks" ? tasks : table === "projects" ? projects : [];
     const matches = (row) => {
       for (const [field, filter] of url.searchParams) {
-        if (["select", "order"].includes(field)) continue;
+        if (["select", "order", "offset", "limit"].includes(field)) continue;
         const dot = filter.indexOf(".");
         const op = filter.slice(0, dot);
         const value = filter.slice(dot + 1);
@@ -67,6 +73,12 @@ const database = createServer(async (request, response) => {
       return true;
     };
     let result = rows.filter(matches);
+
+    if (request.method === "GET") {
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      const limit = url.searchParams.get("limit");
+      result = result.slice(offset, limit === null ? undefined : offset + Number(limit));
+    }
 
     if (request.method === "POST") {
       const row = table === "tasks"
