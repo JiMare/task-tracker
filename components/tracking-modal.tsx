@@ -20,34 +20,25 @@ type Props = {
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
 };
 
-export const TrackingModal: React.FC<Props> = ({
+type SessionProps = Pick<Props, "task" | "setTasks"> & {
+  onClose: () => void;
+};
+
+const TrackingSession: React.FC<SessionProps> = ({
   task,
-  isOpen,
-  onOpenChange,
   setTasks,
+  onClose,
 }) => {
   const [isTracking, setIsTracking] = useState(true);
-  const [elapsedTime, setElapsedTime] = useState<number>(0);
-  const [start, setStart] = useState(DateTime.now());
-
-  const reset = () => {
-    setElapsedTime(0);
-    setIsTracking(true);
-    setStart(DateTime.now());
-  };
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [start] = useState(() => DateTime.now());
 
   useEffect(() => {
-    if (isOpen) reset();
-  }, [isOpen]);
+    if (!isTracking) return;
 
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-
-    if (isTracking) {
-      interval = setInterval(() => {
-        setElapsedTime((prevTime) => prevTime + 1);
-      }, 1000);
-    }
+    const interval = setInterval(() => {
+      setElapsedTime((previous) => previous + 1);
+    }, 1000);
 
     return () => clearInterval(interval);
   }, [isTracking]);
@@ -58,51 +49,67 @@ export const TrackingModal: React.FC<Props> = ({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      backdrop="blur"
-      onOpenChange={onOpenChange}
-      isDismissable={false}
-      hideCloseButton
-    >
-      <ModalContent>
-        {(onClose) => (
+    <>
+      <ModalHeader className="flex flex-col gap-1">
+        {task.name} {isTracking}
+      </ModalHeader>
+      <ModalBody>
+        Start tracking: {start.toFormat("HH:mm:ss")}
+        <h1>{formatTime(elapsedTime)}</h1>
+        <Button
+          color="secondary"
+          variant="flat"
+          onClick={() => setIsTracking(false)}
+        >
+          Stop
+        </Button>
+      </ModalBody>
+      <ModalFooter>
+        {!isTracking && (
           <>
-            <ModalHeader className="flex flex-col gap-1">
-              {task.name} {isTracking}
-            </ModalHeader>
-            <ModalBody>
-              Start tracking: {start.toFormat('HH:mm:ss')}
-              <h1>{formatTime(elapsedTime)}</h1>
-              <Button
-                color="secondary"
-                variant="flat"
-                onClick={() => setIsTracking(false)}
-              >
-                Stop
-              </Button>
-            </ModalBody>
-            <ModalFooter>
-              {!isTracking && (
-                <>
-                  <Button color="danger" onClick={onClose}>
-                    Dismiss
-                  </Button>
-                  <Button
-                    color="success"
-                    onClick={() => {
-                      onRecord();
-                      onClose();
-                    }}
-                  >
-                    Record
-                  </Button>
-                </>
-              )}
-            </ModalFooter>
+            <Button color="danger" onClick={onClose}>
+              Dismiss
+            </Button>
+            <Button
+              color="success"
+              onClick={() => {
+                onRecord();
+                onClose();
+              }}
+            >
+              Record
+            </Button>
           </>
         )}
-      </ModalContent>
-    </Modal>
+      </ModalFooter>
+    </>
   );
 };
+
+export const TrackingModal: React.FC<Props> = ({
+  task,
+  isOpen,
+  onOpenChange,
+  setTasks,
+}) => (
+  <Modal
+    isOpen={isOpen}
+    backdrop="blur"
+    onOpenChange={onOpenChange}
+    isDismissable={false}
+    hideCloseButton
+  >
+    <ModalContent>
+      {(onClose) =>
+        isOpen ? (
+          <TrackingSession
+            key={task.id}
+            task={task}
+            setTasks={setTasks}
+            onClose={onClose}
+          />
+        ) : null
+      }
+    </ModalContent>
+  </Modal>
+);
