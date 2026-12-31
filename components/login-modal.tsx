@@ -69,7 +69,7 @@ export function LoginModal() {
               value={username}
               onValueChange={setUsername}
               isDisabled={isSubmitting}
-              classNames={{ inputWrapper: "group-data-[focus=true]:border-emerald-300" }}
+              classNames={{ inputWrapper: "group-data-[focus=true]:border-default-200 group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }}
             />
             <Input
               isRequired
@@ -86,7 +86,7 @@ export function LoginModal() {
               value={password}
               onValueChange={setPassword}
               isDisabled={isSubmitting}
-              classNames={{ inputWrapper: "group-data-[focus=true]:border-emerald-300" }}
+              classNames={{ inputWrapper: "group-data-[focus=true]:border-default-200 group-data-[focus-visible=true]:ring-0 group-data-[focus-visible=true]:ring-offset-0" }}
             />
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           </ModalBody>
