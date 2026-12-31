@@ -10,3 +10,8 @@ export type Task = {
   created: string;
   time: string;
 };
+
+export type AuthUser = {
+  id: string;
+  username: string;
+};

@@ -39,11 +39,14 @@ const dayColorMap: Record<string, string> = {
 
 export const TaskTable: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [error, setError] = useState("");
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const [trackingTask, setTrackingTask] = useState<number | null>(null);
 
   useEffect(() => {
-    getTodaysTasks().then((response) => response && setTasks(response));
+    getTodaysTasks().then(setTasks).catch((error: unknown) => {
+      setError(error instanceof Error ? error.message : "Unable to load tasks.");
+    });
   }, []);
 
   const onOpenTrackingModal = (id: number) => {
@@ -94,6 +97,7 @@ export const TaskTable: React.FC = () => {
 
   return (
     <>
+      {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
       <div className="flex justify-end mb-5">
         <AddNewTask onAdd={setTasks} />
       </div>

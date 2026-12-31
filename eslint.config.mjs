@@ -10,5 +10,5 @@ const __dirname = path.dirname(__filename);
 export default defineConfig([...nextTypescript, {
     extends: [...nextCoreWebVitals],
 }, {
-    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"]
+    ignores: ["node_modules/**", ".next/**", ".next-test/**", "playwright-report/**", "test-results/**", "out/**", "build/**", "next-env.d.ts"]
 }]);

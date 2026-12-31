@@ -32,6 +32,8 @@ const TrackingSession: React.FC<SessionProps> = ({
   const [isTracking, setIsTracking] = useState(true);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [start] = useState(() => DateTime.now());
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!isTracking) return;
@@ -43,9 +45,18 @@ const TrackingSession: React.FC<SessionProps> = ({
     return () => clearInterval(interval);
   }, [isTracking]);
 
-  const onRecord = () => {
-    recordTime(task.id, getNewTime(task.time, elapsedTime));
-    getTodaysTasks().then((response) => response && setTasks(response));
+  const onRecord = async () => {
+    setError("");
+    setIsSaving(true);
+    try {
+      await recordTime(task.id, getNewTime(task.time, elapsedTime));
+      setTasks(await getTodaysTasks());
+      onClose();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to record time.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -56,6 +67,7 @@ const TrackingSession: React.FC<SessionProps> = ({
       <ModalBody>
         Start tracking: {start.toFormat("HH:mm:ss")}
         <h1>{formatTime(elapsedTime)}</h1>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button
           color="secondary"
           variant="flat"
@@ -67,15 +79,13 @@ const TrackingSession: React.FC<SessionProps> = ({
       <ModalFooter>
         {!isTracking && (
           <>
-            <Button color="danger" onClick={onClose}>
+            <Button color="danger" onClick={onClose} isDisabled={isSaving}>
               Dismiss
             </Button>
             <Button
               color="success"
-              onClick={() => {
-                onRecord();
-                onClose();
-              }}
+              isLoading={isSaving}
+              onClick={onRecord}
             >
               Record
             </Button>
